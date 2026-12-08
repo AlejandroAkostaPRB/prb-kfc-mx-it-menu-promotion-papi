@@ -1,0 +1,4 @@
+target/
+.mule/
+.settings/
+src/main/resources/properties/secure/secure-*.properties

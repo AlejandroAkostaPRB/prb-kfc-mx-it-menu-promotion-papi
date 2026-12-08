@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+    <sub-flow name="promotion-claim">
+        <db:select config-ref="promotionStagingDb" doc:name="Claim promotion">
+            <db:sql><![CDATA[
+SELECT row_to_json(w)::text AS result
+FROM menu_promotion.claim(CAST(:serverEnv AS text), CAST(:leaseSeconds AS integer)) w
+]]></db:sql>
+            <db:input-parameters>#[{ serverEnv: p('promotion.serverEnv'), leaseSeconds: p('promotion.leaseSeconds') as Number }]</db:input-parameters>
+        </db:select>
+        <set-variable variableName="work"
+            value="#[output application/java --- (payload map ((row) -> read(row.result, 'application/json')))[0] default null]"/>
+    </sub-flow>
+
+    <sub-flow name="promotion-begin">
+        <db:select config-ref="promotionStagingDb" doc:name="Begin merge">
+            <db:sql><![CDATA[
+SELECT menu_promotion.begin_merge(CAST(:releaseId AS uuid), CAST(:fence AS bigint),
+                                  CAST(:deadlineSeconds AS integer))::text AS result
+]]></db:sql>
+            <db:input-parameters>#[{
+                releaseId: vars.work.release_id,
+                fence: vars.work.fence,
+                deadlineSeconds: p('promotion.deadlineSeconds') as Number
+            }]</db:input-parameters>
+        </db:select>
+        <set-variable variableName="begin" value="#[output application/java --- read(payload[0].result, 'application/json')]"/>
+    </sub-flow>
+
+    <sub-flow name="promotion-record">
+        <db:select config-ref="promotionStagingDb" doc:name="Record merge observation">
+            <db:sql><![CDATA[
+SELECT menu_promotion.record_merge(CAST(:releaseId AS uuid), CAST(:fence AS bigint),
+    CAST(:mergeId AS bigint), CAST(:outcome AS text), CAST(:evidence AS jsonb),
+    CAST(:pollSeconds AS integer))::text AS result
+]]></db:sql>
+            <db:input-parameters>#[output application/java --- {
+                releaseId: vars.work.release_id,
+                fence: vars.work.fence,
+                mergeId: vars.work.merge_id,
+                outcome: vars.observation.outcome,
+                evidence: write(vars.observation.evidence, 'application/json'),
+                pollSeconds: p('promotion.pollSeconds') as Number
+            }]</db:input-parameters>
+        </db:select>
+        <logger level="INFO" category="com.prb.menu.promotion"
+            message="#[output application/json --- { event: 'PROMOTION_OBSERVED', releaseId: vars.work.release_id, correlationId: vars.work.correlation_id, mergeId: vars.work.merge_id, outcome: vars.observation.outcome, staging: payload[0].result }]"/>
+    </sub-flow>
+</mule>

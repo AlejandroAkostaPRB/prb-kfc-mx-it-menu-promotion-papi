@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:db="http://www.mulesoft.org/schema/mule/db"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd">
+    <configuration-properties file="properties/config-${env}.yaml"/>
+    <configuration-properties file="properties/config.yaml"/>
+    <secure-properties:config name="Promotion_Secure_Properties" file="properties/secure/secure-${env}.properties" key="${secure.key}"/>
+
+    <db:config name="promotionStagingDb">
+        <db:generic-connection driverClassName="org.postgresql.Driver"
+            url="jdbc:postgresql://${secure::stg.db.host}:${secure::stg.db.port}/${secure::stg.db.database}?sslmode=${staging.sslMode}&amp;connectTimeout=5&amp;socketTimeout=15&amp;ApplicationName=menu-promotion-papi"
+            user="${secure::stg.db.user}" password="${secure::stg.db.password}">
+            <db:pooling-profile minPoolSize="0" maxPoolSize="4" acquireIncrement="1"/>
+        </db:generic-connection>
+    </db:config>
+
+    <http:request-config name="promotionYrgHttp" basePath="${yrg.basePath}" responseTimeout="${yrg.responseTimeoutMillis}">
+        <http:request-connection protocol="HTTPS" host="${yrg.host}" port="${yrg.port}"/>
+    </http:request-config>
+</mule>

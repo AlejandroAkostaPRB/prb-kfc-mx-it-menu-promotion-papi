@@ -1,0 +1,14 @@
+{
+    "configs": [
+        "config/global-config.xml",
+        "config/error-handler.xml",
+        "prb-kfc-mx-it-menu-promotion-papi.xml",
+        "implementation/impl-promotion.xml",
+        "backend/sub-staging.xml",
+        "requests/requests-yrg.xml"
+    ],
+    "name": "prb-kfc-mx-it-menu-promotion-papi",
+    "requiredProduct": "MULE",
+    "minMuleVersion": "4.9.0",
+    "javaSpecificationVersions": ["17"]
+}

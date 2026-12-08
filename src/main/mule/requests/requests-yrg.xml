@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+    <sub-flow name="promotion-yrg-post">
+        <try doc:name="Solicitar merge una vez">
+            <http:request config-ref="promotionYrgHttp" method="POST" path="/instances/merges" doc:name="POST YRG merge">
+                <http:body>#[output application/json --- { sourceDbId: vars.work.source_db_id, generationId: vars.work.merge_id, releaseId: vars.work.release_code }]</http:body>
+                <http:headers>#[output application/java --- dwl::promotion::headers(p('secure::yrg.clientId'), p('secure::yrg.clientSecret'), vars.work.correlation_id)]</http:headers>
+                <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+            </http:request>
+            <set-variable variableName="yrgResponse" value="#[output application/java --- {status: attributes.statusCode, body: payload}]"/>
+            <error-handler>
+                <on-error-continue type="ANY" logException="false">
+                    <set-variable variableName="yrgResponse" value="#[output application/java --- {status: 0, error: error.errorType.identifier}]"/>
+                </on-error-continue>
+            </error-handler>
+        </try>
+    </sub-flow>
+
+    <sub-flow name="promotion-yrg-get">
+        <try doc:name="Consultar merge">
+            <http:request config-ref="promotionYrgHttp" method="GET" path="/instances/merges/{mergeId}" doc:name="GET YRG merge">
+                <http:headers>#[output application/java --- dwl::promotion::headers(p('secure::yrg.clientId'), p('secure::yrg.clientSecret'), vars.work.correlation_id)]</http:headers>
+                <http:uri-params>#[{mergeId: vars.work.merge_id as String}]</http:uri-params>
+                <http:response-validator><http:success-status-code-validator values="100..599"/></http:response-validator>
+            </http:request>
+            <set-variable variableName="yrgResponse" value="#[output application/java --- {status: attributes.statusCode, body: payload}]"/>
+            <error-handler>
+                <on-error-continue type="ANY" logException="false">
+                    <set-variable variableName="yrgResponse" value="#[output application/java --- {status: 0, error: error.errorType.identifier}]"/>
+                </on-error-continue>
+            </error-handler>
+        </try>
+    </sub-flow>
+</mule>

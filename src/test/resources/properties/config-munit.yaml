@@ -1,0 +1,5 @@
+promotion:
+  serverEnv: "DEV"
+  executionEnabled: "true"
+staging:
+  sslMode: "disable"

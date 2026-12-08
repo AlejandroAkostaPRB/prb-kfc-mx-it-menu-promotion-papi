@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd">
+    <sub-flow name="promotion-run-once">
+        <choice doc:name="Ejecución habilitada">
+            <when expression="#[p('promotion.executionEnabled') == 'true']">
+                <flow-ref name="promotion-claim"/>
+                <choice doc:name="Salida disponible">
+                    <when expression="#[vars.work != null]">
+                        <flow-ref name="promotion-process"/>
+                    </when>
+                </choice>
+            </when>
+        </choice>
+    </sub-flow>
+
+    <sub-flow name="promotion-process">
+        <choice doc:name="Acción registrada en staging">
+            <when expression="#[vars.work.action == 'BEGIN']">
+                <flow-ref name="promotion-begin"/>
+                <choice doc:name="Precondiciones vigentes">
+                    <when expression="#[vars.begin.outcome == 'AUTHORIZED']">
+                        <flow-ref name="promotion-yrg-post"/>
+                        <set-variable variableName="observation"
+                            value="#[output application/java --- dwl::promotion::postResult(vars.work, vars.yrgResponse)]"/>
+                        <flow-ref name="promotion-record"/>
+                    </when>
+                </choice>
+            </when>
+            <when expression="#[vars.work.action == 'POLL']">
+                <flow-ref name="promotion-yrg-get"/>
+                <set-variable variableName="observation"
+                    value="#[output application/java --- dwl::promotion::pollResult(vars.work, vars.yrgResponse, p('promotion.destinationDbId') as Number)]"/>
+                <flow-ref name="promotion-record"/>
+            </when>
+        </choice>
+    </sub-flow>
+</mule>

@@ -1,0 +1,15 @@
+promotion:
+  schedulerInitialState: "stopped"
+  executionEnabled: "false"
+  frequencySeconds: "30"
+  leaseSeconds: "90"
+  pollSeconds: "30"
+  deadlineSeconds: "1800"
+  destinationDbId: "2"
+staging:
+  sslMode: "verify-full"
+yrg:
+  host: "yrg-promotion.invalid"
+  port: "443"
+  basePath: "/api/v1"
+  responseTimeoutMillis: "15000"
